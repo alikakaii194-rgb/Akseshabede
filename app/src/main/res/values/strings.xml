@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">عکسش بده</string>
+    <string name="home_title">خانه</string>
+    <string name="home_headline">عکس‌هایت را اینجا مدیریت کن</string>
+    <string name="home_description">تصاویر را با انتخاب‌گر امن اندروید انتخاب کن و در همین دستگاه در دسترس داشته باش.</string>
+    <string name="select_images">انتخاب تصویر</string>
+    <string name="open_selected_images">تصاویر انتخاب‌شده</string>
+    <string name="selected_count">%1$d تصویر انتخاب‌شده</string>
+    <string name="selection_title">انتخاب تصویر</string>
+    <string name="selection_description">با انتخاب‌گر رسمی اندروید، یک یا چند تصویر را انتخاب کن. برنامه فقط به موارد انتخاب‌شده دسترسی دارد.</string>
+    <string name="open_photo_picker">بازکردن انتخاب‌گر تصاویر</string>
+    <string name="gallery_title">تصاویر انتخاب‌شده</string>
+    <string name="gallery_empty_title">هنوز تصویری انتخاب نشده</string>
+    <string name="gallery_empty_description">از صفحهٔ خانه یک یا چند تصویر انتخاب کن تا اینجا نمایش داده شوند.</string>
+    <string name="remove_image">حذف از فهرست</string>
+    <string name="unavailable_image">پیش‌نمایش تصویر در دسترس نیست</string>
+    <string name="settings_title">تنظیمات</string>
+    <string name="theme_setting">نمایش</string>
+    <string name="theme_system">پیروی از دستگاه</string>
+    <string name="theme_light">روشن</string>
+    <string name="theme_dark">تیره</string>
+    <string name="about_title">دربارهٔ برنامه</string>
+    <string name="about_description">«عکسش بده» یک پروژهٔ فارسی برای انتخاب، مدیریت و در آینده ویرایش محلی تصاویر است.</string>
+    <string name="about_current_status">در این نسخه فقط انتخاب و مدیریت تصاویر و تنظیم تم آماده است. ابزار ویرایش و هوش مصنوعی هنوز پیاده‌سازی نشده‌اند.</string>
+    <string name="privacy_title">حریم خصوصی</string>
+    <string name="privacy_description">تصاویر فقط با Photo Picker انتخاب می‌شوند. در این نسخه هیچ داده‌ای به شبکه ارسال نمی‌شود و مجوز دسترسی گسترده به تصاویر درخواست نمی‌شود.</string>
+    <string name="tab_home">خانه</string>
+    <string name="tab_gallery">گالری</string>
+    <string name="tab_settings">تنظیمات</string>
+    <string name="tab_about">درباره</string>
+    <string name="back">بازگشت</string>
+    <string name="selection_permission_warning">دسترسی پایدار به بعضی تصاویر ذخیره نشد؛ ممکن است پس از بسته‌شدن برنامه دوباره لازم باشد آن‌ها را انتخاب کنی.</string>
+    <string name="remove_permission_warning">تصویر از فهرست حذف شد، اما آزادسازی دسترسی پایدار آن کامل نشد.</string>
+    <string name="loading_image">در حال بارگذاری پیش‌نمایش…</string>
+</resources>
