@@ -7,15 +7,15 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -39,6 +39,7 @@ import com.axeshbede.app.R
 import com.axeshbede.app.core.storage.AppPreferences
 import com.axeshbede.app.core.storage.ThemeMode
 import com.axeshbede.app.core.storage.mergeSelectedImageUris
+import com.axeshbede.app.core.storage.removeSelectedImageUri
 import com.axeshbede.app.core.ui.theme.AxeshBedeTheme
 import com.axeshbede.app.feature.about.AboutScreen
 import com.axeshbede.app.feature.gallery.SelectedImagesScreen
@@ -117,11 +118,12 @@ private fun AppContent(
     ) { pickedUris ->
         if (pickedUris.isNotEmpty()) {
             val existing = selectedImages.toList()
-            val merged = mergeSelectedImageUris(existing, pickedUris.map(Uri::toString))
-            val additions = merged.drop(existing.size)
+            val incoming = pickedUris.map(Uri::toString).distinct()
+            val merged = mergeSelectedImageUris(existing, incoming)
             var permissionFailure = false
-            additions.forEach { uri ->
-                selectedImages.add(uri)
+            selectedImages.clear()
+            selectedImages.addAll(merged)
+            incoming.forEach { uri ->
                 try {
                     preferences.addSelectedImage(uri)
                 } catch (exception: SecurityException) {
@@ -137,6 +139,9 @@ private fun AppContent(
                 }
             }
             navController.navigate(Route.GALLERY) {
+                popUpTo(Route.HOME) {
+                    inclusive = false
+                }
                 launchSingleTop = true
             }
         }
@@ -155,9 +160,19 @@ private fun AppContent(
             TopAppBar(
                 title = { Text(title) },
                 navigationIcon = {
-                    if (currentRoute == Route.SELECT) {
-                        TextButton(onClick = { navController.popBackStack() }) {
-                            Text(stringResource(R.string.back))
+                    if (currentRoute != Route.HOME) {
+                        TextButton(
+                            onClick = {
+                                navController.navigate(Route.HOME) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                        ) {
+                            Text(stringResource(R.string.back_to_home))
                         }
                     }
                 },
@@ -199,7 +214,9 @@ private fun AppContent(
                 )
             },
             onRemoveImage = { uri ->
-                selectedImages.remove(uri)
+                val remainingImages = removeSelectedImageUri(selectedImages, uri)
+                selectedImages.clear()
+                selectedImages.addAll(remainingImages)
                 try {
                     preferences.removeSelectedImage(uri)
                 } catch (exception: SecurityException) {
@@ -246,6 +263,7 @@ private fun AppNavHost(
         composable(Route.GALLERY) {
             SelectedImagesScreen(
                 imageUris = selectedImages,
+                onAddImages = onPickImages,
                 onRemoveImage = onRemoveImage,
             )
         }

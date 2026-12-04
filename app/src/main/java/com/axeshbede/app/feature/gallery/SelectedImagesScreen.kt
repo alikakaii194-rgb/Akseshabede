@@ -3,6 +3,9 @@ package com.axeshbede.app.feature.gallery
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
+import android.util.Log
+import android.util.Size
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,22 +33,33 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import com.axeshbede.app.R
+import com.axeshbede.app.core.storage.ImageUriFailure
+import com.axeshbede.app.core.storage.classifyImageUriFailure
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+private const val TAG = "SelectedImages"
+
 @Composable
 fun SelectedImagesScreen(
     imageUris: List<String>,
+    onAddImages: () -> Unit,
     onRemoveImage: (String) -> Unit,
 ) {
-    if (imageUris.isEmpty()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Button(
+            onClick = onAddImages,
+            modifier = Modifier.fillMaxWidth(),
         ) {
+            Text(stringResource(R.string.add_images))
+        }
+        if (imageUris.isEmpty()) {
             Text(
                 text = stringResource(R.string.gallery_empty_title),
                 style = MaterialTheme.typography.titleLarge,
@@ -55,15 +69,15 @@ fun SelectedImagesScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-    } else {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            items(imageUris, key = { it }) { uri ->
-                SelectedImageCard(uri = uri, onRemove = { onRemoveImage(uri) })
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(imageUris, key = { it }) { uri ->
+                    SelectedImageCard(uri = uri, onRemove = { onRemoveImage(uri) })
+                }
             }
         }
     }
@@ -75,19 +89,20 @@ private fun SelectedImageCard(
     onRemove: () -> Unit,
 ) {
     val context = LocalContext.current
-    val thumbnail by produceState<Result<Bitmap>?>(initialValue = null, uri) {
+    val thumbnail by produceState<ThumbnailState>(ThumbnailState.Loading, uri) {
         value = try {
-            withContext(Dispatchers.IO) {
+            val bitmap = withContext(Dispatchers.IO) {
                 loadThumbnail(context, Uri.parse(uri))
-            }?.let(Result.Companion::success)
-                ?: Result.failure(IOException("Image decoder returned no bitmap"))
+            }
+            ThumbnailState.Loaded(bitmap)
         } catch (exception: IOException) {
-            Result.failure(exception)
+            Log.w(TAG, "Unable to load a selected image preview.", exception)
+            ThumbnailState.Failed(classifyImageUriFailure(exception))
         } catch (exception: SecurityException) {
-            Result.failure(exception)
+            Log.w(TAG, "Access to a selected image is no longer available.", exception)
+            ThumbnailState.Failed(classifyImageUriFailure(exception))
         }
     }
-    val bitmap = thumbnail?.getOrNull()
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -95,30 +110,24 @@ private fun SelectedImageCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (bitmap != null) {
-                Image(
-                    bitmap = bitmap!!.asImageBitmap(),
+            when (val state = thumbnail) {
+                is ThumbnailState.Loaded -> Image(
+                    bitmap = state.bitmap.asImageBitmap(),
                     contentDescription = null,
                     modifier = Modifier.size(88.dp),
                     contentScale = ContentScale.Crop,
                 )
-            } else {
-                Column(
-                    modifier = Modifier
-                        .size(88.dp)
-                        .padding(4.dp),
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (thumbnail == null) R.string.loading_image
-                            else R.string.unavailable_image,
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                ThumbnailState.Loading -> ThumbnailPlaceholder(
+                    text = stringResource(R.string.loading_image),
+                )
+                is ThumbnailState.Failed -> ThumbnailPlaceholder(
+                    text = stringResource(
+                        when (state.failure) {
+                            ImageUriFailure.ACCESS_DENIED -> R.string.image_access_denied
+                            ImageUriFailure.UNAVAILABLE -> R.string.unavailable_image
+                        },
+                    ),
+                )
             }
             Column(
                 modifier = Modifier.weight(1f),
@@ -141,14 +150,48 @@ private fun SelectedImageCard(
     }
 }
 
+@Composable
+private fun ThumbnailPlaceholder(text: String) {
+    Column(
+        modifier = Modifier
+            .size(88.dp)
+            .padding(4.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+private sealed interface ThumbnailState {
+    data object Loading : ThumbnailState
+    data class Loaded(val bitmap: Bitmap) : ThumbnailState
+    data class Failed(val failure: ImageUriFailure) : ThumbnailState
+}
+
 private fun loadThumbnail(
     context: android.content.Context,
     uri: Uri,
-): Bitmap? {
+): Bitmap {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        return context.contentResolver.loadThumbnail(
+            uri,
+            Size(THUMBNAIL_SIZE, THUMBNAIL_SIZE),
+            null,
+        )
+    }
+
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    context.contentResolver.openInputStream(uri)?.use {
-        BitmapFactory.decodeStream(it, null, bounds)
-    } ?: throw IOException("Unable to open image URI")
+    val boundsStream = context.contentResolver.openInputStream(uri)
+        ?: throw IOException("Unable to open image URI")
+    boundsStream.use { BitmapFactory.decodeStream(it, null, bounds) }
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+        throw IOException("Unable to read image dimensions")
+    }
 
     val largestDimension = maxOf(bounds.outWidth, bounds.outHeight)
     var sampleSize = 1

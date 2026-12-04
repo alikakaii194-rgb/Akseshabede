@@ -14,6 +14,7 @@
     <string name="gallery_empty_description">از صفحهٔ خانه یک یا چند تصویر انتخاب کن تا اینجا نمایش داده شوند.</string>
     <string name="remove_image">حذف از فهرست</string>
     <string name="unavailable_image">پیش‌نمایش تصویر در دسترس نیست</string>
+    <string name="image_access_denied">دسترسی به تصویر برقرار نیست؛ دوباره انتخابش کن.</string>
     <string name="settings_title">تنظیمات</string>
     <string name="theme_setting">نمایش</string>
     <string name="theme_system">پیروی از دستگاه</string>
@@ -29,6 +30,8 @@
     <string name="tab_settings">تنظیمات</string>
     <string name="tab_about">درباره</string>
     <string name="back">بازگشت</string>
+    <string name="back_to_home">خانه</string>
+    <string name="add_images">افزودن تصویر</string>
     <string name="selection_permission_warning">دسترسی پایدار به بعضی تصاویر ذخیره نشد؛ ممکن است پس از بسته‌شدن برنامه دوباره لازم باشد آن‌ها را انتخاب کنی.</string>
     <string name="remove_permission_warning">تصویر از فهرست حذف شد، اما آزادسازی دسترسی پایدار آن کامل نشد.</string>
     <string name="loading_image">در حال بارگذاری پیش‌نمایش…</string>
